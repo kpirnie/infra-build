@@ -3,7 +3,6 @@ FROM docker.io/library/alpine:latest
 
 # Install OpenSSH server and shadow for user management
 RUN apk add --no-cache openssh shadow && \
-    ssh-keygen -A && \
     addgroup -S sftpusers && \
     mkdir -p /var/run/sshd
 

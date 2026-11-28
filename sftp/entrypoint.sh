@@ -2,14 +2,14 @@
 set -e
 
 # generate host keys if they don't exist
-for key in /etc/ssh/keys/ssh_host_rsa_key /etc/ssh/keys/ssh_host_ed25519_key; do
-    if [ ! -f "$key" ]; then
-        ssh-keygen -t "${key##*_}" -f "$key" -N "" > /dev/null 2>&1 || true
+mkdir -p /etc/ssh/keys
+for type in rsa ed25519; do
+    key="/etc/ssh/keys/ssh_host_${type}_key"
+    if [ ! -e "$key" ]; then
+        (umask 077; ssh-keygen -q -t "$type" -f "$key" -N "")
     fi
+    [ -s "$key" ] || exit 1
 done
-
-# copy host keys to sshd location
-cp /etc/ssh/keys/* /etc/ssh/ 2>/dev/null || true
 
 # process users.conf — format: username:password:uid
 if [ -f /etc/sftp/users.conf ]; then
@@ -43,8 +43,8 @@ fi
 cat > /etc/ssh/sshd_config << EOF
 ListenAddress 0.0.0.0
 Port 2222
-HostKey /etc/ssh/ssh_host_rsa_key
-HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/keys/ssh_host_rsa_key
+HostKey /etc/ssh/keys/ssh_host_ed25519_key
 PermitRootLogin no
 PasswordAuthentication yes
 ChallengeResponseAuthentication no
