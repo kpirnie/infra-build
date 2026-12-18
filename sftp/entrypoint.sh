@@ -11,32 +11,46 @@ for type in rsa ed25519; do
     [ -s "$key" ] || exit 1
 done
 
-# process users.conf — format: username:password:uid
-if [ -f /etc/sftp/users.conf ]; then
-    while IFS=: read -r username password uid; do
-        # skip empty lines and comments
-        echo "$username" | grep -qE '^\s*#|^\s*$' && continue
-        [ -z "$username" ] && continue
+# Validate the whole manifest before provisioning any credentials.
+manifest=/etc/sftp/users.conf
+account=/usr/local/sbin/podnest-sftp-account
+if [ -f "$manifest" ]; then
+    snapshot=$(mktemp /run/sftp-users.XXXXXX)
+    trap 'rm -f "$snapshot"' EXIT
+    cat "$manifest" > "$snapshot"
+    awk -F: '
+        /^[[:space:]]*(#|$)/ { next }
+        NF != 3 || $1 !~ /^[a-z0-9][a-z0-9_-]*$/ || length($1) > 63 ||
+            $2 == "" || $2 ~ /\r/ || $3 !~ /^[1-9][0-9]*$/ ||
+            $3 <= 3000 || $3 >= 4294967295 || names[$1]++ || uids[$3]++ { exit 1 }
+    ' "$snapshot" || { echo "Invalid SFTP user manifest" >&2; exit 1; }
 
-        # create group if it doesn't exist
-        getent group "sftp-$username" > /dev/null 2>&1 || addgroup -g "$uid" "sftp-$username"
-
-        # create user if it doesn't exist
-        if ! getent passwd "$username" > /dev/null 2>&1; then
-            adduser -D -u "$uid" -G "sftp-$username" -s /usr/lib/openssh/sftp-server -h "/home/$username" "$username"
-            adduser "$username" sftpusers
+    # A stopped container can retain accounts removed since it last ran.
+    awk -F: '$3 > 3000 && $3 == $4 && $6 == "/home/" $1 && $7 == "/usr/lib/openssh/sftp-server" { print $1 }' /etc/passwd |
+    while IFS= read -r username; do
+        if ! awk -F: -v name="$username" '"x" $1 == "x" name { found=1 } END { exit !found }' "$snapshot"; then
+            "$account" remove "$username"
         fi
+    done
 
-        # set password
-        echo "$username:$password" | chpasswd
+    while IFS=: read -r username password uid || [ -n "$username" ]; do
+        printf '%s\n' "$username" | grep -qE '^[[:space:]]*(#|$)' && continue
+        printf '%s\n' "$password" | "$account" provision "$username" "$uid"
 
-        # chroot root must be root:root for sshd — only chown the subdirs
+        # The site mount already holds its data. Fix only existing subdirectories.
         for d in html nginx php-fpm redis db; do
-            [ -d "/home/$username/$d" ] && chown -R "$uid:$uid" "/home/$username/$d" 2>/dev/null || true
+            path="/home/$username/$d"
+            if [ -d "$path" ] && [ ! -L "$path" ] && [ ! -L "/home/$username" ]; then
+                chown -hR "$uid:$uid" "$path" 2>/dev/null || true
+                if [ "$d" = html ]; then
+                    # Set the directory mode as its owner so no FSETID capability is needed.
+                    setpriv --reuid "$uid" --regid "$uid" --clear-groups -- chmod 2775 "$path" 2>/dev/null || true
+                fi
+            fi
         done
-        chmod 2775 "/home/$username/html" 2>/dev/null || true
-
-    done < /etc/sftp/users.conf
+    done < "$snapshot"
+    rm -f "$snapshot"
+    trap - EXIT
 fi
 
 # write sshd config
@@ -47,7 +61,9 @@ HostKey /etc/ssh/keys/ssh_host_rsa_key
 HostKey /etc/ssh/keys/ssh_host_ed25519_key
 PermitRootLogin no
 PasswordAuthentication yes
-ChallengeResponseAuthentication no
+UsePAM yes
+KbdInteractiveAuthentication no
+AllowGroups sftpusers
 SyslogFacility AUTH
 LogLevel VERBOSE
 Subsystem sftp internal-sftp
@@ -66,9 +82,10 @@ if [ -d /etc/ssh/sshd_config.d ]; then
 fi
 
 # send sshd's auth log to the mounted /var/log/messages so fail2ban can read it
-syslogd -O /var/log/messages
+busybox syslogd -O /var/log/messages
 
 # echo the same log to the container's stdout so podman logs still shows it
 tail -n 0 -F /var/log/messages &
 
+/usr/sbin/sshd -t
 exec /usr/sbin/sshd -D

@@ -1,17 +1,22 @@
-# latest alpine
-FROM docker.io/library/alpine:latest
+FROM docker.io/library/debian:trixie-slim
 
-# Install OpenSSH server and shadow for user management
-RUN apk add --no-cache openssh shadow && \
-    addgroup -S sftpusers && \
-    mkdir -p /var/run/sshd
+# Use Debian's OpenSSH and PAM password stack. Keep BusyBox syslogd for the auth log.
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openssh-server passwd busybox && \
+    groupadd --system sftpusers && \
+    mkdir -p /run/sshd && \
+    touch /etc/default/locale && \
+    rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub && \
+    rm -rf /var/lib/apt/lists/*
 
-# copy the entrypoint script to the container
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY --chmod=0755 entrypoint.sh /entrypoint.sh
+COPY --chmod=0755 account.sh /usr/local/sbin/podnest-sftp-account
 
-# setup the default port for SSH
-EXPOSE 22
+# Older panels use the Alpine argument forms when managing live accounts.
+RUN for command in addgroup adduser deluser delgroup; do \
+        ln -s podnest-sftp-account "/usr/local/sbin/$command"; \
+    done
 
-# set the entrypoint to the script that will start the SSH server
+LABEL app.podnest.sftp-account-api="1"
+EXPOSE 2222
 ENTRYPOINT ["/entrypoint.sh"]
