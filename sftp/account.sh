@@ -64,8 +64,12 @@ END
     groupdel -- "$group"
 }
 
-# Translate only the legacy PodNest calls while both image generations are in use.
+# Route password updates through native yescrypt and translate legacy PodNest calls.
 case "${0##*/}" in
+    chpasswd)
+        [ "$#" -eq 0 ] || fail "unexpected chpasswd arguments"
+        exec /usr/sbin/chpasswd --crypt-method YESCRYPT
+        ;;
     addgroup)
         [ "$#" -eq 3 ] && [ "$1" = -g ] || fail "unexpected legacy addgroup arguments"
         case "$3" in sftp-*) ;; *) fail "expected a private site group" ;; esac
@@ -133,12 +137,12 @@ case "$1" in
                 fail "could not create site account"
             fi
         fi
-        if [ "$1" = provision ] && ! printf '%s:%s\n' "$name" "$password" | chpasswd; then
+        if [ "$1" = provision ] && ! printf '%s:%s\n' "$name" "$password" | /usr/local/sbin/chpasswd; then
             if [ -z "$account_record" ]; then
                 userdel -- "$name"
                 remove_group
             fi
-            fail "PAM password provisioning failed"
+            fail "yescrypt password provisioning failed"
         fi
         ;;
     remove)
