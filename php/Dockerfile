@@ -60,7 +60,7 @@ RUN docker-php-ext-configure gd \
 # ── External extensions ──────────────────────────────────────────────────────
 # igbinary + msgpack must be installed before redis so redis links against them
 RUN set -eu; \
-    if [ "${PHP_VERSION}" = "8.6" ]; then \
+    if ! command -v pecl >/dev/null 2>&1; then \
         build_extension() ( \
             extension="$1"; repo="$2"; revision="$3"; shift 3; \
             src="$(mktemp -d)"; \
