@@ -377,7 +377,7 @@ run_image "nginx" "nginx" "nginx" \
     "NJS_VERSION=${NJS_VERSION}"
 
 # PHP versions — PECL resolves extension versions at build time automatically
-PHP_VERSIONS=("8.2" "8.3" "8.4" "8.5")
+PHP_VERSIONS=("8.2" "8.3" "8.4" "8.5" "8.6")
 
 for ver in "${PHP_VERSIONS[@]}"; do
   run_image "php-${ver}" "php ${ver}" "php" \
