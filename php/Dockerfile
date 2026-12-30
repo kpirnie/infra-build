@@ -57,32 +57,43 @@ RUN docker-php-ext-configure gd \
     xsl       \
     zip
 
-# ── PECL extensions ───────────────────────────────────────────────────────────
+# ── External extensions ──────────────────────────────────────────────────────
 # igbinary + msgpack must be installed before redis so redis links against them
-
-RUN pecl install igbinary && \
-    docker-php-ext-enable igbinary
-
-RUN pecl install msgpack && \
-    docker-php-ext-enable msgpack
-
-RUN pecl install apcu && \
-    docker-php-ext-enable apcu
-
-RUN pecl install imagick && \
-    docker-php-ext-enable imagick
-
-RUN pecl install uuid && \
-    docker-php-ext-enable uuid
-
-RUN pecl install yaml && \
-    docker-php-ext-enable yaml
-
-# redis: compiled with igbinary + msgpack serializer support
-RUN pecl install \
-    --configureoptions 'enable-redis-igbinary="yes" enable-redis-msgpack="yes"' \
-    redis && \
-    docker-php-ext-enable redis
+RUN set -eu; \
+    if [ "${PHP_VERSION}" = "8.6" ]; then \
+        build_extension() ( \
+            extension="$1"; repo="$2"; revision="$3"; shift 3; \
+            src="$(mktemp -d)"; \
+            curl -fsSL --retry 3 "https://codeload.github.com/${repo}/tar.gz/${revision}" \
+                -o "${src}/source.tar.gz"; \
+            tar -xzf "${src}/source.tar.gz" -C "${src}" --strip-components=1; \
+            cd "${src}"; \
+            phpize; \
+            ./configure --with-php-config="$(command -v php-config)" "$@"; \
+            make -j"$(nproc)"; \
+            make install; \
+            docker-php-ext-enable "${extension}"; \
+            cd /; \
+            rm -rf "${src}"; \
+        ); \
+        build_extension igbinary igbinary/igbinary 37e35736ac9deb303142b8eda957911a9336769a; \
+        build_extension msgpack msgpack/msgpack-php ff0bd06ae3c796ec7845acf5077453712acccfac; \
+        build_extension apcu krakjoe/apcu af35ad74311c838edb292c5c07fa99a9561fb43d; \
+        build_extension imagick Imagick/imagick 6e058f221ce6e51173608b99da6e47e45b621934; \
+        build_extension uuid php/pecl-networking-uuid 0397502feab9946eb224d533faf27d6626c6a562; \
+        build_extension yaml php/pecl-file_formats-yaml a77fb491dd4614290db8e56e87bd3b03b3e8fd01; \
+        build_extension redis phpredis/phpredis 9fd83f750096163326df5babc58ab5e331a4660f \
+            --enable-redis-igbinary --enable-redis-msgpack; \
+    else \
+        for extension in igbinary msgpack apcu imagick uuid yaml; do \
+            pecl install "${extension}"; \
+            docker-php-ext-enable "${extension}"; \
+        done; \
+        pecl install \
+            --configureoptions 'enable-redis-igbinary="yes" enable-redis-msgpack="yes"' \
+            redis; \
+        docker-php-ext-enable redis; \
+    fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 2 – Runtime
