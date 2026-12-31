@@ -77,6 +77,7 @@ RUN case "${PHP_VERSION}" in \
 COPY --from=ghcr.io/php/pie:bin /pie /usr/local/bin/pie
 
 ARG BUILD_DATE
+ARG EXTENSION_REFRESH
 
 RUN set -eu; \
     imagick="imagick/imagick"; \
@@ -124,7 +125,7 @@ ARG VCS_REF
 LABEL org.opencontainers.image.created="${BUILD_DATE}"                  \
     org.opencontainers.image.revision="${VCS_REF}"                    \
     org.opencontainers.image.source="https://github.com/kpirnie/infra-build" \
-    org.opencontainers.image.description="PHP ${PHP_VERSION}-FPM · apcu · bcmath · calendar · exif · gd · imagick · igbinary · intl · msgpack · mysqli · opcache · pcntl · pdo_mysql · pdo_pgsql · pgsql · redis · sodium · sockets · tidy · uuid · xsl · yaml · zip · WP-CLI · Composer"
+    org.opencontainers.image.description="PHP ${PHP_VERSION}-FPM · apcu · bcmath · calendar · exif · ftp · gd · gettext · igbinary · imagick · intl · mbstring · memcached · msgpack · mysqli · opcache · pcntl · pdo_mysql · pdo_pgsql · pgsql · redis · shmop · soap · sockets · sodium · ssh2 · tidy · timezonedb · uuid · xsl · yaml · zip · WP-CLI · Composer"
 
 # ── Runtime-only system dependencies ─────────────────────────────────────────
 RUN apk add --no-cache \

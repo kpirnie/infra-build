@@ -384,7 +384,8 @@ for ver in "${PHP_VERSIONS[@]}"; do
       smoke_php \
       "ghcr.io/kpirnie/php:${ver}-${TAG_SUFFIX}" \
       "ghcr.io/kpirnie/php:${ver}-${TAG_SUFFIX}-${BUILD_DATE}" \
-      "PHP_VERSION=${ver}"
+      "PHP_VERSION=${ver}" \
+      "EXTENSION_REFRESH=$(date +%s%N)"
 done
 
 run_image "sftp" "sftp" "sftp" \

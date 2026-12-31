@@ -54,7 +54,7 @@ ghcr.io/kpirnie/php:8.5-latest
 | Feature | Detail |
 |---|---|
 | Base | `php:8.x-fpm-alpine` |
-| Versions | 8.2 · 8.3 · 8.4 · 8.5 |
+| Versions | 8.2 · 8.3 · 8.4 · 8.5 · 8.6 |
 | Arch | `linux/amd64`, `linux/arm64` |
 | Runs as | root (master) → `www-data` UID 82 (workers) |
 

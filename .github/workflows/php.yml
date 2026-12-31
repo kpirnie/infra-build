@@ -59,6 +59,7 @@ jobs:
             ${{ env.IMAGE }}:${{ matrix.php }}-latest-${{ steps.meta.outputs.date }}
           build-args: |
             PHP_VERSION=${{ matrix.php }}
+            EXTENSION_REFRESH=${{ github.run_id }}-${{ github.run_attempt }}
             BUILD_DATE=${{ steps.meta.outputs.date }}
             VCS_REF=${{ github.sha }}
           # Each PHP version gets its own cache scope so matrix jobs don't stomp each other
