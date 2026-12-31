@@ -60,11 +60,13 @@ ghcr.io/kpirnie/php:8.5-latest
 
 **Extensions:**
 
-`apcu` `bcmath` `calendar` `exif` `gd` `gettext` `igbinary` `imagick` `intl` `msgpack` `mysqli` `opcache` `pcntl` `pdo_mysql` `pdo_pgsql` `pgsql` `redis` `sodium` `sockets` `tidy` `uuid` `xsl` `yaml` `zip`
+`apcu` `bcmath` `calendar` `exif` `ftp` `gd` `gettext` `igbinary` `imagick` `intl` `mbstring` `memcached` `msgpack` `mysqli` `opcache` `pcntl` `pdo_mysql` `pdo_pgsql` `pgsql` `redis` `shmop` `soap` `sockets` `sodium` `ssh2` `tidy` `timezonedb` `uuid` `xsl` `yaml` `zip`
 
-Plus all default extensions bundled in the official PHP Alpine image: `curl` `dom` `fileinfo` `iconv` `mbstring` `openssl` `pdo` `phar` `simplexml` `tokenizer` `xml` `xmlreader` `xmlwriter` `zlib` and others.
+Plus all default extensions bundled in the official PHP Alpine image: `curl` `dom` `fileinfo` `iconv` `openssl` `pdo` `phar` `simplexml` `tokenizer` `xml` `xmlreader` `xmlwriter` `zlib` and others.
 
-`redis` is compiled with `igbinary` and `msgpack` serializer support.
+External extensions are installed using PIE, with pinned upstream commits where required for compatibility.
+
+Both `redis` and `memcached` are compiled with `igbinary` and `msgpack` serializer support.
 
 **Tools:** WP-CLI · Composer
 
