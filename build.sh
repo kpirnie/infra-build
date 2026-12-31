@@ -377,7 +377,7 @@ run_image "nginx" "nginx" "nginx" \
     "NJS_VERSION=${NJS_VERSION}"
 
 # PHP versions — PECL resolves extension versions at build time automatically
-PHP_VERSIONS=("8.2" "8.3" "8.4" "8.5")
+PHP_VERSIONS=("8.2" "8.3" "8.4" "8.5" "8.6")
 
 for ver in "${PHP_VERSIONS[@]}"; do
   run_image "php-${ver}" "php ${ver}" "php" \
@@ -417,7 +417,7 @@ echo -e "${BOLD}  Build Summary${NC}"
 echo -e "${BOLD}──────────────────────────────────────────${NC}"
 
 OVERALL=0
-for key in nginx php-8.2 php-8.3 php-8.4 php-8.5 sftp fail2ban malscan valkey; do
+for key in nginx php-8.2 php-8.3 php-8.4 php-8.5 php-8.6 sftp fail2ban malscan valkey; do
   result="${RESULTS[$key]:-SKIPPED}"
   if [[ "${result}" == "PASS" ]]; then
     echo -e "  ${GREEN}✔${NC}  ${key}"
