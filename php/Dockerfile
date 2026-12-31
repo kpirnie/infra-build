@@ -31,6 +31,7 @@ RUN apk add --no-cache \
     libxslt-dev       \
     yaml-dev          \
     libzip-dev        \
+    libtool           \
     linux-headers     \
     oniguruma-dev     \
     openssl-dev       \
@@ -40,7 +41,7 @@ RUN apk add --no-cache \
 
 # ── Core extensions (from PHP source tree) ───────────────────────────────────
 # sodium is compiled into the PHP binary in 8.x – do not list here
-RUN case "${PHP_VERSION}" in \
+RUN case "$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')" in \
     8.2|8.3) docker-php-ext-configure ftp --with-openssl-dir ;; \
     *) docker-php-ext-configure ftp --with-ftp-ssl ;; \
     esac && \
@@ -83,7 +84,7 @@ RUN set -eu; \
     imagick="imagick/imagick"; \
     yaml="pecl/yaml"; \
     memcached="php-memcached/php-memcached"; \
-    if [ "${PHP_VERSION}" = "8.6" ]; then \
+    if [ "$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')" = "8.6" ]; then \
     imagick="imagick/imagick:dev-master#6e058f221ce6e51173608b99da6e47e45b621934"; \
     yaml="pecl/yaml:dev-php7#a77fb491dd4614290db8e56e87bd3b03b3e8fd01"; \
     memcached="php-memcached/php-memcached:dev-master#f9c47538335df2040a0c2fc2a838ca65e59084fa"; \
